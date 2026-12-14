@@ -1,0 +1,396 @@
+:root {
+  --fondo: #f4f6f9;
+  --superficie: #ffffff;
+  --texto: #1c2430;
+  --texto-suave: #5b6675;
+  --primario: #1d3557;
+  --primario-oscuro: #14253e;
+  --acento: #e0a526;
+  --borde: #d8dee7;
+  --peligro: #b3261e;
+  --exito: #1b7f3b;
+  --radio: 10px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin: 0 0 1rem;
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.75rem;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+  text-transform: capitalize;
+}
+
+a {
+  color: var(--primario);
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Barra superior */
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--primario);
+  color: #fff;
+}
+
+.barra a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.marca {
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.barra-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  flex: 1;
+}
+
+.barra-enlaces a {
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.barra-enlaces a.active {
+  border-bottom-color: var(--acento);
+}
+
+.barra-usuario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+
+/* Páginas y tarjetas */
+.pagina {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.pagina-angosta {
+  max-width: 460px;
+}
+
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.secundario {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.vacio,
+.cargando {
+  color: var(--texto-suave);
+}
+
+/* Formularios */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.formulario-en-linea {
+  max-width: 560px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.campo-corto {
+  max-width: 320px;
+}
+
+label,
+.etiqueta {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+input,
+select {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: #fff;
+  min-height: 2.5rem;
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 1px;
+}
+
+.error-campo {
+  color: var(--peligro);
+  font-size: 0.85rem;
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Botones */
+.boton {
+  display: inline-block;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--primario);
+  border-radius: 8px;
+  background: var(--primario);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+}
+
+.boton:hover:not(:disabled) {
+  background: var(--primario-oscuro);
+}
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.boton-secundario {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+
+.barra .boton-secundario {
+  color: #fff;
+}
+
+.boton-peligro {
+  background: var(--peligro);
+  border-color: var(--peligro);
+}
+
+.boton-peligro:hover:not(:disabled) {
+  background: #8c1d18;
+}
+
+/* Alertas */
+.alerta {
+  padding: 0.7rem 0.9rem;
+  border-radius: 8px;
+  margin: 0.5rem 0;
+  border: 1px solid;
+}
+
+.alerta-error {
+  background: #fdecea;
+  border-color: var(--peligro);
+  color: #7a1913;
+}
+
+.alerta-exito {
+  background: #e7f5ec;
+  border-color: var(--exito);
+  color: #14532a;
+}
+
+.alerta-info {
+  background: #e8f0fb;
+  border-color: var(--primario);
+}
+
+/* Reserva */
+.grilla-horarios {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+.horario {
+  font: inherit;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--primario);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--primario);
+  cursor: pointer;
+}
+
+.horario small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--texto-suave);
+}
+
+.horario-activo {
+  background: var(--primario);
+  color: #fff;
+}
+
+.horario-activo small {
+  color: #dbe4f0;
+}
+
+.precio {
+  font-weight: 700;
+}
+
+.selector-turno {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.selector-turno .boton {
+  align-self: flex-start;
+}
+
+/* Tablas */
+.tabla-contenedor {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.tabla th,
+.tabla td {
+  text-align: left;
+  padding: 0.6rem 0.7rem;
+  border-bottom: 1px solid var(--borde);
+  vertical-align: middle;
+}
+
+.tabla th {
+  background: #eef2f7;
+  white-space: nowrap;
+}
+
+.fila-cancelada td {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+.fila-cancelada td:last-child,
+.fila-cancelada td:nth-last-child(2) {
+  text-decoration: none;
+}
+
+.etiqueta-estado {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #e6e9ee;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.etiqueta-vigente {
+  background: #e7f5ec;
+  color: #14532a;
+}
+
+.etiqueta-cancelado {
+  background: #fdecea;
+  color: #7a1913;
+}
+
+/* Agenda */
+.agenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.lista-agenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.lista-agenda li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.7rem;
+  border-left: 4px solid var(--acento);
+  background: #fafbfc;
+}
+
+@media (max-width: 640px) {
+  .barra {
+    padding: 0.6rem 0.8rem;
+  }
+
+  .tarjeta {
+    padding: 1rem;
+  }
+}
