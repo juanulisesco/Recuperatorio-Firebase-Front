@@ -1,0 +1,146 @@
+name: Frontend - pruebas, imagen y despliegue
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: 'Volver a una versión ya publicada: sha corto (7 caracteres). Vacío = construir y desplegar main.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    if: ${{ inputs.etiqueta == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  imagen:
+    needs: pruebas
+    if: ${{ inputs.etiqueta == '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      etiqueta: ${{ steps.datos.outputs.etiqueta }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Datos de la imagen
+        id: datos
+        run: |
+          echo "etiqueta=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "nombre=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ulicut-frontend" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagen para la prueba de humo
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ulicut-frontend:humo
+          build-args: VERSION=humo
+          cache-from: type=gha
+
+      - name: Prueba de humo de la imagen
+        run: |
+          if docker run --rm ulicut-frontend:humo >/dev/null 2>&1; then
+            echo "El contenedor arrancó sin API_URL y debía fallar" >&2; exit 1
+          fi
+          docker run -d --name humo -p 8080:8080 -e API_URL=https://api.ejemplo.test/api ulicut-frontend:humo
+          for i in $(seq 1 20); do curl -fs http://localhost:8080/ >/dev/null && break; sleep 1; done
+          curl -fs http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fs http://localhost:8080/ruta/inexistente | grep -q '<div id="root">'
+          curl -fs http://localhost:8080/config.js | grep -q "API_URL: 'https://api.ejemplo.test/api'"
+          if docker run --rm --entrypoint sh ulicut-frontend:humo -c 'command -v node' >/dev/null 2>&1; then
+            echo "La imagen final contiene Node" >&2; exit 1
+          fi
+          docker rm -f humo
+
+      - name: Iniciar sesión en GHCR
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publicar (solo desde main)
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: VERSION=${{ steps.datos.outputs.etiqueta }}
+          tags: |
+            ${{ steps.datos.outputs.nombre }}:${{ steps.datos.outputs.etiqueta }}
+            ${{ steps.datos.outputs.nombre }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  desplegar:
+    needs: [pruebas, imagen]
+    if: >-
+      ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    environment: produccion
+    concurrency:
+      group: despliegue-frontend
+      cancel-in-progress: false
+    env:
+      ETIQUETA: ${{ inputs.etiqueta || needs.imagen.outputs.etiqueta }}
+      POLICLOUD_URL: ${{ vars.POLICLOUD_URL }}
+      POLICLOUD_APP_ID: ${{ vars.POLICLOUD_APP_FRONTEND }}
+      URL_FRONTEND: ${{ vars.URL_FRONTEND }}
+      URL_BACKEND: ${{ vars.URL_BACKEND }}
+      POLICLOUD_API_KEY: ${{ secrets.POLICLOUD_API_KEY }}
+    steps:
+      - name: Validar etiqueta y configuración
+        run: |
+          [[ "$ETIQUETA" =~ ^[0-9a-f]{7}$ ]] || { echo "Etiqueta inválida: $ETIQUETA"; exit 1; }
+          for v in POLICLOUD_URL POLICLOUD_APP_ID URL_FRONTEND URL_BACKEND POLICLOUD_API_KEY; do
+            [ -n "${!v}" ] || { echo "Falta configurar $v en el entorno produccion"; exit 1; }
+          done
+
+      - name: Comprobar que el backend responde antes de publicar el frontend
+        run: curl -fsS --max-time 15 "$URL_BACKEND/health"
+
+      - name: Fijar la imagen en Policloud
+        run: |
+          imagen="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ulicut-frontend:${ETIQUETA}"
+          jq -n --arg app "$POLICLOUD_APP_ID" --arg img "$imagen" \
+            '{applicationId: $app, dockerImage: $img, username: null, password: null, registryUrl: null}' |
+          curl -fsS -X POST "$POLICLOUD_URL/api/application.saveDockerProvider" \
+            -H "x-api-key: $POLICLOUD_API_KEY" -H 'Content-Type: application/json' --data @-
+
+      - name: Desplegar
+        run: |
+          jq -n --arg app "$POLICLOUD_APP_ID" --arg t "Frontend $ETIQUETA" \
+            '{applicationId: $app, title: $t}' |
+          curl -fsS -X POST "$POLICLOUD_URL/api/application.deploy" \
+            -H "x-api-key: $POLICLOUD_API_KEY" -H 'Content-Type: application/json' --data @-
+
+      - name: Esperar a que config.js informe la versión nueva
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 10 "$URL_FRONTEND/config.js" 2>/dev/null | grep -q "VERSION: '$ETIQUETA'"; then
+              echo "Frontend publicado con la versión $ETIQUETA"; exit 0
+            fi
+            echo "Intento $i: aún no publica la versión $ETIQUETA"
+            sleep 10
+          done
+          echo "El frontend no informó la versión $ETIQUETA en 10 minutos" >&2
+          exit 1
